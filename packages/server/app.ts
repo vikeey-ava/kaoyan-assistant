@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 import { imageRouter } from './controllers/image.controller';
 import { libraryRouter } from './controllers/library.controller';
 
-export function createApp(db: Database, options: { production?: boolean; origin?: string; staticRoot?: string } = {}) {
+export function createApp(db: Database, options: { production?: boolean; origin?: string; staticRoot?: string; serveStatic?: boolean } = {}) {
     if (options.production) {
         let valid = false;
         try { const url = new URL(options.origin || ''); valid = url.protocol === 'https:' && !url.username && !url.password && url.origin === options.origin; } catch { /* invalid origin */ }
@@ -64,7 +64,7 @@ export function createApp(db: Database, options: { production?: boolean; origin?
     app.use('/api/library', requireAuth(auth), (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, libraryRouter(db));
     app.use('/api', requireAuth(auth), (_req, res, next) => { res.setHeader('Cache-Control', 'no-store'); next(); }, studyRouter(db, provider));
     app.use('/api', (_req, res) => res.status(404).json({ error: { code: 'NOT_FOUND', message: '接口不存在。' } }));
-    if (options.production) {
+    if (options.production && options.serveStatic !== false) {
         const root = resolve(options.staticRoot || fileURLToPath(new URL('../client/dist', import.meta.url)));
         const index = resolve(root, 'index.html');
         if (!existsSync(index)) throw new Error('未找到前端构建产物，请先执行 bun run build。');

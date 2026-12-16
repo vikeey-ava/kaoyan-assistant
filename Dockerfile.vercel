@@ -1,0 +1,12 @@
+FROM oven/bun:1.4.5
+WORKDIR /app
+COPY package.json bun.lock ./
+COPY packages/client/package.json packages/client/package.json
+COPY packages/server/package.json packages/server/package.json
+RUN bun install --frozen-lockfile --ignore-scripts
+COPY packages/server ./packages/server
+COPY packages/shared ./packages/shared
+ENV NODE_ENV=production PORT=3000
+USER bun
+EXPOSE 3000
+CMD ["bun", "run", "packages/server/vercel-entry.ts"]
