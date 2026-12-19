@@ -1,3 +1,4 @@
+import { startReports } from './services/report-worker';
 import { readEnv } from './config/env';
 import { createApp } from './app';
 import { openDatabase } from './database/database';
@@ -5,8 +6,16 @@ import { openDatabase } from './database/database';
 export function startServer(options: { serveStatic?: boolean } = {}) {
     const env = readEnv();
     const db = openDatabase();
-    const app = createApp(db, { production: process.env.NODE_ENV === 'production', origin: process.env.APP_ORIGIN, serveStatic: options.serveStatic });
+    const app = createApp(db, {
+        production: process.env.NODE_ENV === 'production',
+        origin: process.env.APP_ORIGIN,
+        serveStatic: options.serveStatic,
+    });
 
+    const stopReports = startReports(
+        app.locals.reports,
+        process.env.STUDY_AMQP
+    );
     const server = app.listen(env.PORT, () => {
         const ready = env.LLM_PROVIDER === 'mock' || env.LLM_API_KEY.length > 0;
         console.log(`Server is running on http://localhost:${env.PORT}`);
@@ -24,9 +33,16 @@ export function startServer(options: { serveStatic?: boolean } = {}) {
     function shutdown() {
         if (stopping) return;
         stopping = true;
-        const deadline = setTimeout(() => { server.closeAllConnections(); }, 10000);
+        void stopReports();
+        const deadline = setTimeout(() => {
+            server.closeAllConnections();
+        }, 10000);
         deadline.unref();
-        server.close(() => { clearTimeout(deadline); db.close(); process.exit(0); });
+        server.close(() => {
+            clearTimeout(deadline);
+            db.close();
+            process.exit(0);
+        });
     }
     process.on('SIGTERM', shutdown);
     process.on('SIGINT', shutdown);

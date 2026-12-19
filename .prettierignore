@@ -1,2 +1,6 @@
 node_modules
 bun.lock
+**/target
+**/dist
+tmp/
+packages/server/data/

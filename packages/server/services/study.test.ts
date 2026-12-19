@@ -2,13 +2,73 @@ import { test, expect } from 'bun:test';
 import { openDatabase } from '../database/database';
 import { createStudyService, daysFrom, validatePlan } from './study.service';
 import type { LlmProvider } from '../providers/llm.types';
-const profile = { examYear: 2027, school: '测试大学', major: '计算机', subjects: ['数学', '英语'], dailyMinutes: 120, foundation: '基础薄弱', goal: '掌握基础', examDate: '' };
+const profile = {
+    examYear: 2027,
+    school: '测试大学',
+    major: '计算机',
+    subjects: ['数学', '英语'],
+    dailyMinutes: 120,
+    foundation: '基础薄弱',
+    goal: '掌握基础',
+    examDate: '',
+};
 function setup(mock = true) {
     const db = openDatabase(':memory:');
-    for (const user of ['a', 'b']) db.query('INSERT INTO users VALUES (?, ?, ?, ?)').run(user, user, 'test', 0);
-    const provider: LlmProvider = { async chat() { throw new Error('must not use live model'); }, async *stream() { yield { type: 'done' }; } };
-    return { db, provider, service: createStudyService(db, () => provider, mock) };
+    for (const user of ['a', 'b'])
+        db.query('INSERT INTO users VALUES (?, ?, ?, ?)').run(
+            user,
+            user,
+            'test',
+            0
+        );
+    const provider: LlmProvider = {
+        async chat() {
+            throw new Error('must not use live model');
+        },
+        async *stream() {
+            yield { type: 'done' };
+        },
+    };
+    return {
+        db,
+        provider,
+        service: createStudyService(db, () => provider, mock),
+    };
 }
+
+test('compact AI week uses server dates and respects the time budget', async () => {
+    const { db, service, provider } = setup(false);
+    try {
+        service.saveProfile('a', profile);
+        const days = Array.from({ length: 7 }, () => ({
+            subject: '计算机组成原理',
+            topic: '存储器',
+            content: '练习地址划分',
+            minutes: '120分钟',
+        }));
+        provider.chat = async (_, options) => {
+            expect(options?.jsonObject).toBe(true);
+            return {
+                content: JSON.stringify({ title: '考前冲刺', days }),
+                model: 'test',
+            };
+        };
+        const { draft } = await service.generate(
+            'a',
+            '2026-12-30',
+            '还有两天考试'
+        );
+        expect(draft.tasks.map((t) => t.date)).toEqual(daysFrom('2026-12-30'));
+        expect(draft.tasks[0]?.minutes).toBe(120);
+        days[0]!.minutes = '121分钟';
+        await expect(
+            service.generate('a', '2026-12-30', '')
+        ).rejects.toMatchObject({ code: 'INVALID_MODEL_PLAN' });
+        expect(service.list('a').plans).toHaveLength(0);
+    } finally {
+        db.close();
+    }
+});
 
 test('profile, preview, idempotent save, edit, completion and ownership', async () => {
     const { db, service } = setup();
@@ -16,7 +76,11 @@ test('profile, preview, idempotent save, edit, completion and ownership', async 
         expect(service.profile('a')).toBeNull();
         service.saveProfile('a', profile);
         expect(service.profile('b')).toBeNull();
-        const { draft, mock } = await service.generate('a', '2027-02-26', '英语优先');
+        const { draft, mock } = await service.generate(
+            'a',
+            '2027-02-26',
+            '英语优先'
+        );
         expect(mock).toBe(true);
         expect(draft.tasks).toHaveLength(7);
         expect(draft.tasks[6]?.date).toBe('2027-03-04');
@@ -38,26 +102,55 @@ test('profile, preview, idempotent save, edit, completion and ownership', async 
         expect(service.get('a', saved.id).tasks).toHaveLength(6);
         service.remove('a', saved.id);
         expect(service.list('a').plans).toHaveLength(0);
-    } finally { db.close(); }
+    } finally {
+        db.close();
+    }
 });
 
 test('rejects invalid profile, overbooked days, duplicate ids and dates outside week', async () => {
     const { db, service } = setup();
     try {
-        await expect(service.generate('a', '2027-01-01', '')).rejects.toMatchObject({ code: 'PROFILE_REQUIRED' });
-        expect(() => service.saveProfile('a', { ...profile, dailyMinutes: -1 })).toThrow();
-        expect(() => service.saveProfile('a', { ...profile, examDate: '2026-12-01' })).toThrow();
+        await expect(
+            service.generate('a', '2027-01-01', '')
+        ).rejects.toMatchObject({ code: 'PROFILE_REQUIRED' });
+        expect(() =>
+            service.saveProfile('a', { ...profile, dailyMinutes: -1 })
+        ).toThrow();
+        expect(() =>
+            service.saveProfile('a', { ...profile, examDate: '2026-12-01' })
+        ).toThrow();
         service.saveProfile('a', profile);
         const { draft } = await service.generate('a', '2027-01-01', '');
-        expect(() => validatePlan({ ...draft, tasks: [{ ...draft.tasks[0], minutes: 121 }] })).toThrow();
-        expect(() => validatePlan({ ...draft, tasks: [draft.tasks[0], draft.tasks[0]] })).toThrow();
-        expect(() => validatePlan({ ...draft, tasks: [{ ...draft.tasks[0], date: '2027-01-08' }] })).toThrow();
-        expect(() => validatePlan({ ...draft, tasks: [{ ...draft.tasks[0], date: '2027-02-30' }] })).toThrow();
+        expect(() =>
+            validatePlan({
+                ...draft,
+                tasks: [{ ...draft.tasks[0], minutes: 121 }],
+            })
+        ).toThrow();
+        expect(() =>
+            validatePlan({ ...draft, tasks: [draft.tasks[0], draft.tasks[0]] })
+        ).toThrow();
+        expect(() =>
+            validatePlan({
+                ...draft,
+                tasks: [{ ...draft.tasks[0], date: '2027-01-08' }],
+            })
+        ).toThrow();
+        expect(() =>
+            validatePlan({
+                ...draft,
+                tasks: [{ ...draft.tasks[0], date: '2027-02-30' }],
+            })
+        ).toThrow();
         const saved = service.save('a', draft, crypto.randomUUID());
-        expect(() => service.update('a', saved.id, { ...draft, dailyMinutes: 240 })).toThrow();
+        expect(() =>
+            service.update('a', saved.id, { ...draft, dailyMinutes: 240 })
+        ).toThrow();
         service.saveProfile('a', { ...profile, dailyMinutes: 30 });
         expect(() => service.save('a', draft, crypto.randomUUID())).toThrow();
-    } finally { db.close(); }
+    } finally {
+        db.close();
+    }
 });
 
 test('validates real-provider structure, complete week and time budget without network', async () => {
@@ -65,19 +158,49 @@ test('validates real-provider structure, complete week and time budget without n
     try {
         service.saveProfile('a', profile);
         provider.chat = async () => ({ content: 'not JSON', model: 'test' });
-        await expect(service.generate('a', '2027-01-01', '')).rejects.toMatchObject({ code: 'INVALID_MODEL_PLAN' });
+        await expect(
+            service.generate('a', '2027-01-01', '')
+        ).rejects.toMatchObject({ code: 'INVALID_MODEL_PLAN' });
         let captured = '';
         provider.chat = async (messages) => {
             captured = messages[1]!.content;
-            return { content: JSON.stringify({ title: '一周复习', tasks: daysFrom('2027-01-01').map((date) => ({ date, subject: '数学', topic: '极限', content: '复习定义并练习', minutes: 60 })) }), model: 'test' };
+            return {
+                content: JSON.stringify({
+                    title: '一周复习',
+                    tasks: daysFrom('2027-01-01').map((date) => ({
+                        date,
+                        subject: '数学',
+                        topic: '极限',
+                        content: '复习定义并练习',
+                        minutes: 60,
+                    })),
+                }),
+                model: 'test',
+            };
         };
         const result = await service.generate('a', '2027-01-01', '数学优先');
         expect(result.mock).toBe(false);
         expect(result.draft.tasks).toHaveLength(7);
         expect(captured).toContain('数学优先');
         expect(captured).toContain('测试大学');
-        provider.chat = async () => ({ content: JSON.stringify({ title: '无效', tasks: Array.from({ length: 7 }, () => ({ date: '2027-01-01', subject: '数学', topic: '极限', content: '练习', minutes: 60 })) }), model: 'test' });
-        await expect(service.generate('a', '2027-01-01', '')).rejects.toMatchObject({ code: 'INVALID_MODEL_PLAN' });
+        provider.chat = async () => ({
+            content: JSON.stringify({
+                title: '无效',
+                tasks: Array.from({ length: 7 }, () => ({
+                    date: '2027-01-01',
+                    subject: '数学',
+                    topic: '极限',
+                    content: '练习',
+                    minutes: 60,
+                })),
+            }),
+            model: 'test',
+        });
+        await expect(
+            service.generate('a', '2027-01-01', '')
+        ).rejects.toMatchObject({ code: 'INVALID_MODEL_PLAN' });
         expect(service.list('a').plans).toHaveLength(0);
-    } finally { db.close(); }
+    } finally {
+        db.close();
+    }
 });

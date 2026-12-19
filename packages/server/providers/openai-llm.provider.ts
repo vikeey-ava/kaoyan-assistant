@@ -84,7 +84,10 @@ export function createOpenAiCompatibleProvider(
             let usage: LlmUsage | undefined;
             try {
                 for await (const data of iterateSseData(response.body)) {
-                    if (data === '[DONE]') { completed = true; break; }
+                    if (data === '[DONE]') {
+                        completed = true;
+                        break;
+                    }
 
                     let payload: ChoicePayload;
                     try {
@@ -165,11 +168,32 @@ async function complete(
         payload = (await response.json()) as ChoicePayload;
     } catch (error) {
         if (signal.aborted) throw mapTransportError(error, options?.signal);
-        throw new AppError(502, 'LLM_UPSTREAM', '模型返回了无法解析的数据，请重试。');
+        throw new AppError(
+            502,
+            'LLM_UPSTREAM',
+            '模型返回了无法解析的数据，请重试。'
+        );
     }
 
-    if (!payload || typeof payload.choices?.[0]?.message?.content !== 'string') {
-        throw new AppError(502, 'LLM_UPSTREAM', '模型返回了无效的数据，请重试。');
+    if (
+        options?.jsonObject &&
+        payload?.choices?.[0]?.finish_reason === 'length'
+    ) {
+        throw new AppError(
+            502,
+            'LLM_TRUNCATED',
+            '模型输出达到长度上限，草稿未生成。可缩短补充要求或手动创建计划。'
+        );
+    }
+    if (
+        !payload ||
+        typeof payload.choices?.[0]?.message?.content !== 'string'
+    ) {
+        throw new AppError(
+            502,
+            'LLM_UPSTREAM',
+            '模型返回了无效的数据，请重试。'
+        );
     }
 
     return {
@@ -206,7 +230,17 @@ function body(
         model: config.model,
         messages,
         stream,
-        max_tokens: Math.min(options?.maxTokens ?? config.maxOutputTokens, config.maxOutputTokens),
+        max_tokens: Math.min(
+            options?.maxTokens ?? config.maxOutputTokens,
+            config.maxOutputTokens
+        ),
+        ...(options?.jsonObject &&
+        new URL(config.baseUrl).hostname === 'api.deepseek.com'
+            ? {
+                  response_format: { type: 'json_object' },
+                  thinking: { type: 'disabled' },
+              }
+            : {}),
         ...(stream ? { stream_options: { include_usage: true } } : {}),
     };
 }
@@ -240,11 +274,7 @@ function mapTransportError(error: unknown, userSignal?: AbortSignal) {
         error instanceof Error &&
         (error.name === 'TimeoutError' || error.name === 'AbortError')
     ) {
-        return new AppError(
-            504,
-            'LLM_TIMEOUT',
-            '模型响应超时，请稍后重试。'
-        );
+        return new AppError(504, 'LLM_TIMEOUT', '模型响应超时，请稍后重试。');
     }
     return new AppError(502, 'LLM_UPSTREAM', '无法连接模型服务，请稍后重试。');
 }
@@ -264,5 +294,9 @@ async function mapHttpError(response: Response) {
             '模型服务繁忙，请稍后再试。'
         );
     }
-    return new AppError(502, 'LLM_UPSTREAM', '模型服务暂时不可用，请稍后重试。');
+    return new AppError(
+        502,
+        'LLM_UPSTREAM',
+        '模型服务暂时不可用，请稍后重试。'
+    );
 }

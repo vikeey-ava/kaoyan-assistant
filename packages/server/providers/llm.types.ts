@@ -23,6 +23,7 @@ export type LlmStreamEvent =
     | { type: 'error'; message: string };
 
 export type LlmRequestOptions = {
+    jsonObject?: boolean;
     signal?: AbortSignal;
     maxTokens?: number;
 };

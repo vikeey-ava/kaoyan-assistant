@@ -1,0 +1,124 @@
+{
+  "uid": "study",
+  "title": "考研助手 · 服务监控",
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "采集在线服务数",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "study-metrics"
+      },
+      "targets": [
+        {
+          "expr": "sum(up{job=\"study\"})",
+          "legendFormat": "在线",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "id": 2,
+      "title": "每秒 HTTP 请求",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "study-metrics"
+      },
+      "targets": [
+        {
+          "expr": "sum by (application) (rate(http_server_requests_seconds_count{job=\"study\",uri!~\"/actuator/.*\"}[2m]))",
+          "legendFormat": "{{application}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "id": 3,
+      "title": "平均响应时间",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "study-metrics"
+      },
+      "targets": [
+        {
+          "expr": "sum by(application)(rate(http_server_requests_seconds_sum{job=\"study\",uri!~\"/actuator/.*\"}[2m])) / sum by(application)(rate(http_server_requests_seconds_count{job=\"study\",uri!~\"/actuator/.*\"}[2m]))",
+          "legendFormat": "{{application}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 9,
+        "w": 12,
+        "h": 9
+      }
+    },
+    {
+      "id": 4,
+      "title": "JVM 堆内存",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "study-metrics"
+      },
+      "targets": [
+        {
+          "expr": "sum by(application)(jvm_memory_used_bytes{job=\"study\",area=\"heap\"})",
+          "legendFormat": "{{application}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 9,
+        "w": 12,
+        "h": 9
+      }
+    }
+  ]
+}

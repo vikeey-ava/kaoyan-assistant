@@ -1,0 +1,46 @@
+name: kaoyan-study
+services:
+  search:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.17.4
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    ports: ["127.0.0.1:19200:9200"]
+    volumes: ["search_data:/usr/share/elasticsearch/data"]
+    mem_limit: 1400m
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: study
+      MYSQL_USER: study
+      MYSQL_PASSWORD: ${STUDY_PASSWORD:?missing password}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    ports: ["127.0.0.1:13306:3306"]
+    volumes: ["study_db:/var/lib/mysql"]
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 --silent"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--requirepass", "${STUDY_PASSWORD:?missing password}"]
+    ports: ["127.0.0.1:16379:6379"]
+  rabbitmq:
+    image: rabbitmq:4-alpine
+    hostname: study-queue
+    environment:
+      RABBITMQ_DEFAULT_USER: study
+      RABBITMQ_DEFAULT_PASS: ${STUDY_PASSWORD:?missing password}
+    ports: ["127.0.0.1:15673:5672"]
+    volumes: ["study_queue:/var/lib/rabbitmq"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+volumes:
+  search_data:
+  study_queue:
+  study_db:

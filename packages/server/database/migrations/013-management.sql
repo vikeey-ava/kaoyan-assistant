@@ -1,0 +1,16 @@
+CREATE TABLE system_admins(user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE);
+CREATE TABLE disabled_accounts(user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE);
+CREATE TABLE notices(
+ id TEXT PRIMARY KEY,
+ title TEXT NOT NULL,
+ body TEXT NOT NULL,
+ created INTEGER NOT NULL,
+ withdrawn INTEGER
+);
+CREATE TABLE management_log(
+ id INTEGER PRIMARY KEY,
+ actor TEXT NOT NULL,
+ action TEXT NOT NULL,
+ target TEXT NOT NULL,
+ created INTEGER NOT NULL
+);

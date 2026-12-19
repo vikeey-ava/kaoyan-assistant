@@ -2,6 +2,7 @@
 node_modules
 
 # output
+target/
 out
 dist
 *.tgz
@@ -11,6 +12,7 @@ coverage
 *.lcov
 
 # logs
+*.log
 logs
 _.log
 report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
@@ -39,3 +41,4 @@ packages/server/data/
 
 # Finder (MacOS) folder config
 .DS_Store
+/tmp/pdfs/

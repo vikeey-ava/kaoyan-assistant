@@ -1,0 +1,283 @@
+.auth-shell .auth-rail {
+    background:
+        radial-gradient(ellipse at left top, #23545b, transparent 65%), #192d40;
+}
+.auth-shell .auth-card {
+    border-radius: 20px;
+    box-shadow: 0 16px 48px #1737460c;
+}
+.auth-shell .auth-submit {
+    background: #126f69;
+    color: white;
+    border-radius: 10px;
+}
+.auth-shell .auth-submit:hover {
+    background: #105e59;
+}
+.auth-shell .auth-field input:focus {
+    border-color: #126f69;
+    box-shadow: 0 0 0 3px #126f691a;
+}
+.studio-account button[aria-current='page'] {
+    background: #ffffff12;
+}
+.workspace-shell.slate-workspace {
+    --color-blue-600: #126f69;
+    --color-blue-700: #105e59;
+    --color-blue-50: #edf8f6;
+    --color-blue-100: #d8efea;
+    --primary: #126f69;
+    --accent: #e2f3ef;
+}
+.slate-workspace .workspace-navigation,
+.studio-navigation-drawer {
+    background:
+        radial-gradient(ellipse at left top, #214953, transparent 58%), #192d40;
+    padding: 22px 15px 16px;
+}
+.slate-workspace .workspace-navigation {
+    width: 224px;
+}
+:is(.workspace-navigation, .studio-navigation-drawer)
+    nav[aria-label='学习功能'] {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    margin: 18px 0 10px;
+    scrollbar-width: thin;
+    scrollbar-color: #486173 transparent;
+}
+.nav-group > p {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: #a3bbc7;
+    padding: 10px 13px 6px;
+}
+:is(.workspace-navigation, .studio-navigation-drawer)
+    nav[aria-label='学习功能']
+    .nav-group
+    button {
+    min-height: 38px;
+    font-size: 14px;
+    padding: 9px 13px;
+    color: #d2dee5;
+    border-radius: 10px;
+}
+:is(.workspace-navigation, .studio-navigation-drawer)
+    nav[aria-label='学习功能']
+    .nav-group
+    button:is(:hover, [aria-current]) {
+    background: #ffffff12;
+    color: white;
+}
+:is(.workspace-navigation, .studio-navigation-drawer)
+    nav[aria-label='学习功能']
+    .nav-group
+    button[aria-current] {
+    background: #28635f;
+    box-shadow: inset 3px 0 #86e0c6;
+}
+.studio-account b {
+    font-size: 14px;
+    color: white;
+}
+.studio-account small {
+    color: #b2c8d3;
+    font-size: 12px;
+}
+.slate-workspace .workspace-topbar > div:first-child > div:last-child {
+    font-size: 13px;
+    color: #637683;
+}
+.slate-workspace .workspace-content {
+    background: linear-gradient(155deg, #edf5f4, #f5f7fa 50%);
+}
+.workspace-content
+    > section.h-full.overflow-y-auto:not(.personal-page)
+    > div.mx-auto {
+    padding: clamp(16px, 2.3vw, 34px);
+}
+.workspace-content > section.h-full.overflow-y-auto > div.mx-auto h1,
+.personal-page h1 {
+    font-size: clamp(22px, 2vw, 28px);
+    font-weight: 700;
+    letter-spacing: 0.025em;
+    color: #203448;
+}
+.workspace-content :is(article, section).bg-white.border,
+.person-card {
+    box-shadow: 0 4px 16px #23324706;
+    border-radius: 16px;
+    border: 1px solid #dfe8eb;
+}
+.workspace-shell :is(button, a, summary, .person-upload):focus-visible,
+.person-upload:focus-within {
+    outline: 3px solid #54bba5;
+    outline-offset: 2px;
+}
+.person-avatar {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    overflow: hidden;
+    color: white;
+    font-weight: 600;
+}
+.person-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+.personal-page {
+    padding: clamp(16px, 3vw, 40px);
+    color: #23384a;
+}
+.personal-page header p {
+    color: #607386;
+    font-size: 14px;
+    margin-top: 5px;
+}
+.person-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 32px;
+    border-radius: 20px;
+    background:
+        radial-gradient(circle at 78% -40%, #4da69960, transparent 55%),
+        linear-gradient(115deg, #203749, #115753);
+    color: white;
+}
+.hero-avatar,
+.edit-avatar {
+    flex: none;
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px #ffffff38;
+    font-size: 30px;
+}
+.edit-avatar {
+    width: 64px;
+    height: 64px;
+    font-size: 23px;
+}
+.person-hero h2 {
+    font-weight: 650;
+    font-size: 22px;
+    color: white;
+}
+.person-hero p {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #cee5e3;
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+}
+.person-numbers {
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(3, 1fr);
+    font-size: 13px;
+    color: #d8ece9;
+}
+.person-numbers button {
+    padding: 5px 16px;
+    border-left: 1px solid #ffffff36;
+}
+.person-numbers button:hover {
+    background: #ffffff10;
+}
+.person-numbers strong {
+    display: block;
+    color: white;
+    font-size: 25px;
+    font-variant-numeric: tabular-nums;
+}
+.person-card {
+    padding: clamp(17px, 2vw, 26px);
+    background: white;
+    min-width: 0;
+}
+.person-card h2 {
+    font-weight: 650;
+    font-size: 17px;
+}
+.person-card details > div {
+    position: static;
+    width: 100%;
+    max-width: 100%;
+    box-shadow: none;
+    margin-top: 12px;
+}
+.person-field {
+    display: block;
+    width: 100%;
+    padding: 10px 12px;
+    background: #fafcfd;
+    border-radius: 10px;
+    border: 1px solid #cedce2;
+    margin-top: 7px;
+    resize: vertical;
+}
+.person-upload,
+.person-save {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 14px;
+    padding: 9px 14px;
+    border: 1px solid #cbdedc;
+    border-radius: 10px;
+    color: #14645f;
+    background: white;
+    cursor: pointer;
+}
+.person-upload:hover {
+    background: #eef8f5;
+}
+.person-save {
+    background: #126f69;
+    color: white;
+    border-color: transparent;
+}
+.person-save:hover {
+    background: #105e59;
+}
+.person-card button:disabled,
+.person-save:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+@media (max-width: 850px), (min-width: 1024px) and (max-width: 1150px) {
+    .person-hero {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 22px;
+    }
+    .person-numbers button {
+        padding: 4px;
+    }
+    .person-numbers button:first-child {
+        border: none;
+    }
+    .hero-avatar {
+        width: 58px;
+        height: 58px;
+    }
+}
+@media (max-height: 760px) {
+    .nav-group > p {
+        padding-block: 4px;
+    }
+    :is(.workspace-navigation, .studio-navigation-drawer)
+        nav[aria-label='学习功能']
+        .nav-group
+        button {
+        min-height: 34px;
+        padding-block: 7px;
+    }
+}
